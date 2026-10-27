@@ -90,14 +90,6 @@ set_location_assignment PIN_100 -to FDC_STEP
 set_global_assignment -name LL_ROOT_REGION ON -section_id "Root Region"
 set_global_assignment -name LL_MEMBER_STATE LOCKED -section_id "Root Region"
 set_global_assignment -name CYCLONE_OPTIMIZATION_TECHNIQUE BALANCED
-set_global_assignment -name HEX_FILE ../../rtl/fdc/DPLL.hex
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/MFMDEC.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/MFMCDR.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/Main_CTRL.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/DPLL.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/CRC16_D8.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc/AMD.v
-set_global_assignment -name VERILOG_FILE ../../rtl/fdc_emul.v
 set_location_assignment PIN_76 -to nOE_245
 set_location_assignment PIN_77 -to DIR_245
 set_location_assignment PIN_23 -to scki
@@ -105,4 +97,25 @@ set_location_assignment PIN_25 -to reset
 set_location_assignment PIN_22 -to mosi
 set_location_assignment PIN_21 -to miso
 set_location_assignment PIN_24 -to cs
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc_emul.v
+set_global_assignment -name HEX_FILE "../../rtl/fdc/vg93-microcode-rom.hex"
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_write_path.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_urom.v
+set_global_assignment -name VERILOG_INCLUDE_FILE ../../rtl/fdc/vg93_ucode.vh
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_top.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_timing.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_task_regs.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_status.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_sequencer.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_read_path.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_host_bus.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_drive.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_decoder.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_dcnt.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_data_channel.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_crc.v
+set_global_assignment -name VERILOG_FILE ../../rtl/fdc/vg93_counters.v
+set_global_assignment -name VERILOG_INCLUDE_FILE ../../rtl/fdc/vg93_config.vh
+set_global_assignment -name VERILOG_INCLUDE_FILE ../../rtl/fdc/vg93_common.vh
+set_global_assignment -name VERILOG_INCLUDE_FILE ../../rtl/fdc/vg93_actions.vh
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

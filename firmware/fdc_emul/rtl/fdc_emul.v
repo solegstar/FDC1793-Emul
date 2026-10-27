@@ -1,9 +1,9 @@
 //------------------------------------------------------------
 // FDC Emul Top Level
 //------------------------------------------------------------
-// Grabbed from original project Firefly by IanPo (c) 2020-2023
-// Refactored by Andy Karpov (c) 2024
-// Pinout for real FDC1793 socket, modified by Solegstar (c) 2025
+// FD1793_1818VG93 project Core by HRDY (https://github.com/demyanenko-d/FD1793_1818VG93)
+// Hardware SCH & PCB by Solegstar 20261026
+
 `default_nettype none
 
 module fdc_emul (
@@ -52,177 +52,66 @@ module fdc_emul (
 	output wire			FDC_WR_DATA,
 	output wire			FDC_STEP,
 	output wire			FDC_DIR
-
 );
 
-reg	[4:0]		r_bdi_ff;
-reg				clk_16, r_drq_r_dreg, r_intrq_r_sreg, r_bdi_drq, r_bdi_drq0, r_bdi_intrq, r_bdi_intrq0;
-wire				vfoe, wg, rawr, rclk, sync, start, byte_2_read, byte_2_write, translate, reset_crc, vg_reset_n,
-					tr43, next_byte, bdi_drq, bdi_intrq, bdi_wr_en, hld, WDATA;
-
-wire	[3:0]		ip_cnt;
-wire 	[47:0]	words;
-wire	[7:0]		byte_2_main, main_2_byte, bdi_do;
-wire	[10:0]	byte_cnt;
-wire	[15:0]	crc16_d8;
 
 
-/////////////////////////////////////////////////////////////////
-assign FDC_RSTB = 1'b0;
-assign FDC_SL = 1'b0;	// EARLY (SL)
-assign FDC_SR = 1'b0;	// LATE	(SR)
+// CLK 16MHz
+reg				clk_16;
+
+always @( posedge clk )
+begin
+	clk_16 <= ~clk_16;
+end
+
+// debug
 
 assign mosi = FDC_nRAWR;
 assign scki = FDC_RCLK;
 assign cs = FDC_TR00;
 assign reset = FDC_HLD;
 
-assign FDC_WF_DE = wg ? 1'bz : vfoe;
-
-assign FDC_DRQ = bdi_drq;
-assign FDC_INTRQ = bdi_intrq;
-
-assign FDC_HLD = hld;
-assign FDC_WG = wg;
-assign FDC_WR_DATA = ~WDATA;
-
-assign bdi_wr_en = ~( FDC_nCS | FDC_nWR );
-assign vg_reset_n = FDC_nRES;
-
-// CLK 16MHz
-always @( posedge clk )
-begin
-	clk_16 <= ~clk_16;
-end
-
-// bdi_drq, bdi_intrq crossing clock domain
-always @( posedge clk )
-begin
-	r_bdi_drq0 <= bdi_drq;
-	r_bdi_drq <= r_bdi_drq0;
-	
-	r_bdi_intrq0 <= bdi_intrq;
-	r_bdi_intrq <= r_bdi_intrq0;
-end
-
-// bdi status register
-always @(posedge clk)
-	if (~vg_reset_n)
-		r_intrq_r_sreg <= 1'b0;
-	else
-		if (~r_intrq_r_sreg)
-			if ( (~FDC_nRD) && (~FDC_nCS) && (FDC_A[1:0] == 2'b00) )	//    BDI (STATUS register) 1F / 83
-				r_intrq_r_sreg <= 1'b1;
-			else	;
-		else
-			if ( ~r_bdi_intrq )
-				r_intrq_r_sreg <= 1'b0;
-
-// bdi data register
-always @( posedge clk )
-	if (~vg_reset_n)
-		r_drq_r_dreg <= 1'b0;
-	else
-		if (~r_drq_r_dreg)
-			if (  (~( FDC_nWR & FDC_nRD )) && (~FDC_nCS ) && (FDC_A[1:0] == 2'b11) )	// -   BDI (DATA register) 7F / E3
-				r_drq_r_dreg <= 1'b1;
-			else	;
-		else
-			if ( ~r_bdi_drq )
-				r_drq_r_dreg <= 1'b0;
-
 // data output
-assign FDC_DATA = ~FDC_nRD ? bdi_do : 8'bzzzzzzzz;
 assign nOE_245 = 1'b0;
 assign DIR_245 = FDC_nRD;
-	
-Main_CTRL U14 (
-	.iCLK 	( clk_16 ),
-	.iRESETn ( vg_reset_n ),
-	.iWR_EN 	( bdi_wr_en ),
-	.iADR 	( FDC_A[1:0] ),
-	.iDATA 	( FDC_DATA ),
-	.oDATA 	( bdi_do ),
-//
-	.oTG43 	( FDC_TR43 ),
-	.oSTEP 	( FDC_STEP ),
-	.oDIRC 	( FDC_DIR ),
-	.oHLD 	( hld ),
-	.iHRDY 	( FDC_HRDY ),
-	.iTR00 	( ~FDC_TR00 ),		// inv for real FDC
-	.iIP 		( ~FDC_INDEX ),	// inv for real FDC
-	.iWRPT 	( ~FDC_WPRT ),		// inv for real FDC
-	.oWG 		( wg ),
-	.oDRQ 	( bdi_drq ),
-	.oINTRQ 	( bdi_intrq ),
-//
-	.iSYNC			( sync ),
-	.iBYTE_CNT		( byte_cnt ),
-	.iCRC16_D8		( crc16_d8 ),
-	.oRESET_CRC		( reset_crc ),
-	.oVFOE			( vfoe ),
-	.oIP_CNT			( ip_cnt ),
-	.iBYTE_2_MAIN	( byte_2_main ),
-	.iBYTE_2_READ	( byte_2_read ),
-	.oMAIN_2_BYTE	( main_2_byte ),
-	.oBYTE_2_WRITE	( byte_2_write ),
-	.oTRANSLATE		( translate ),
-	.iNEXT_BYTE		( next_byte ),
-//
-	.iDRQ_R_DREG	( r_drq_r_dreg ),			//  DRQ     
-	.i2RQ_R_SREG	( r_intrq_r_sreg )		//  INTRQ  DRQ    
-);
 
-DPLL U15 (
-	.iCLK		( clk_16 ),
-	.iRDDT	( ~FDC_nRAWR ),	// inv for real FDC
-	.oRCLK	( rclk ),
-	.oRAWR	( rawr ),
-	.iVFOE	( vfoe )
+//FD1793 Core by HRDY
+vg93_top U1 (
+	.SYSCLK (clk_16),			// system clock, >= 8 x CLK, from the oscillator of CLK and RCLK
+									// CLK: controller clock, 1 MHz (2 MHz on turbo boards). IMPORTANT: it must be a square wave (50 % duty). As on
+									// the chip, the MFM write window is the CLK low phase: a WD pulse lasts exactly as long as CLK is low (500 ns at
+									// 1 MHz; a 30 / 70 % CLK gives 300 or 700 ns). FM: one CLK period (1 us), any duty. With SYSCLK from another
+									// oscillator the WD length is also rounded to SYSCLK periods (+-62 ns at 16 MHz).
+	.CLK (FDC_CLK),
+	.MR_n (FDC_nRES),			// master reset, active low
+    // host bus
+	.CS_n (FDC_nCS),			// chip select, active low
+	.RE_n (FDC_nRD),			// read enable, active low
+	.WE_n (FDC_nWR),			// write enable, active low
+	.A (FDC_A),					// register: 0 status / command, 1 track, 2 sector, 3 data
+	.DAL (FDC_DATA),			// data bus, true polarity (FD1793)
+	.DRQ (FDC_DRQ),				// data request, active high, open drain
+	.INTRQ (FDC_INTRQ),		// interrupt request, active high, open drain
+    // drive
+	.STEP (FDC_STEP),			// step pulse, active high
+	.DIRC (FDC_DIR),			// direction: 1 = step in
+	.EARLY (FDC_SL),			// write precompensation: write early, active high
+	.LATE (FDC_SR),				// write precompensation: write late, active high
+	.HLD (FDC_HLD),				// head load, active high
+	.TG43 (FDC_TR43),			// track greater than 43, active high
+	.WG (FDC_WG),				// write gate, active high
+	.WD (FDC_WR_DATA),			// write data pulses, active high; combinational (as on the chip): register it before
+									// an FPGA pin, its glitches at the SYSCLK edges are real pulses for a drive
+	.RG (FDC_RSTB),				// read gate (data separator sync), active high
+	.RCLK (FDC_RCLK),			// read clock from the data separator
+	.RAWREAD_n (FDC_nRAWR),	// raw read pulses from the drive, active low
+	.READY (FDC_RDY),			// drive ready, active high
+	.TR00_n (FDC_TR00),		// track 00, active low
+	.IP_n (FDC_INDEX),			// index pulse, active low
+	.WPRT_n (FDC_WPRT),		// write protect, active low
+	.WF_n_VFOE_n (FDC_WF_DE),	// input /WF (write fault), output /VFOE (separator enable, open drain); active low
+	.HLT (FDC_HRDY),			// head load timing (head engaged), active high
+	.TEST_n (1'b1),			// test (no step rate delay), active low
+	.DDEN_n (1'b0)				// double density: 0 = MFM, 1 = FM
 );
-
-AMD U16 (
-	.iCLK		( clk_16 ),
-	.iRCLK	( rclk ),
-	.iRAWR	( rawr ),
-	.iVFOE	( vfoe ),
-	.iIP_CNT	( ip_cnt ),
-	.o3WORDS	( words ),
-	.oSTART	( start ),
-	.oSYNC	( sync )
-);
-
-MFMDEC U17 (
-	.iCLK		( clk_16 ),
-	.iRCLK	( rclk ),
-	.iVFOE	( vfoe ),
-	.iSTART	( start ),
-	.iSYNC	( sync ),
-	.i3WORDS	( words ),
-	.oBYTE_2_MAIN	( byte_2_main ),
-	.oBYTE_2_READ	( byte_2_read )
-);
-
-CRC16_D8 U19 (
-	.iCLK				( clk_16 ),
-	.iRESET_CRC		( reset_crc ),
-	.iBYTE_2_MAIN	( byte_2_main ),
-	.iMAIN_2_BYTE	( main_2_byte ),
-	.iBYTE_2_READ	( byte_2_read ),
-	.iBYTE_2_WRITE	( byte_2_write ),
-	.oBYTE_CNT		( byte_cnt ),
-	.oCRC16_D8		( crc16_d8 )
-);
-
-MFMCDR U20 (
-	.iCLK				( clk_16 ),
-	.iRESETn			( vg_reset_n ),
-	.iWG				( wg ),
-	.iMAIN_2_BYTE	( main_2_byte ),
-	.iBYTE_2_WRITE	( byte_2_write ),
-	.iTRANSLATE		( translate ),
-	.oNEXT_BYTE		( next_byte ),
-	.oWDATA			( WDATA )
-);
-
 endmodule
