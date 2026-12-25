@@ -59,10 +59,20 @@ module fdc_emul (
 // CLK 16MHz
 reg				clk_16;
 
+
 always @( posedge clk )
 begin
 	clk_16 <= ~clk_16;
 end
+
+// CLK 8MHz
+reg				clk_8;
+
+always @( posedge clk_16 )
+begin
+	clk_8 <= ~clk_8;
+end
+
 
 // debug
 
@@ -72,12 +82,12 @@ assign cs = FDC_TR00;
 assign reset = FDC_HLD;
 
 // data output
-assign nOE_245 = 1'b0;
+assign nOE_245 = FDC_nCS || (FDC_nRD && FDC_nWR);
 assign DIR_245 = FDC_nRD;
 
 //FD1793 Core by HRDY
 vg93_top U1 (
-	.SYSCLK (clk_16),			// system clock, >= 8 x CLK, from the oscillator of CLK and RCLK
+	.SYSCLK (clk_8),			// system clock, >= 8 x CLK, from the oscillator of CLK and RCLK
 									// CLK: controller clock, 1 MHz (2 MHz on turbo boards). IMPORTANT: it must be a square wave (50 % duty). As on
 									// the chip, the MFM write window is the CLK low phase: a WD pulse lasts exactly as long as CLK is low (500 ns at
 									// 1 MHz; a 30 / 70 % CLK gives 300 or 700 ns). FM: one CLK period (1 us), any duty. With SYSCLK from another
@@ -114,4 +124,5 @@ vg93_top U1 (
 	.TEST_n (1'b1),			// test (no step rate delay), active low
 	.DDEN_n (1'b0)				// double density: 0 = MFM, 1 = FM
 );
+
 endmodule

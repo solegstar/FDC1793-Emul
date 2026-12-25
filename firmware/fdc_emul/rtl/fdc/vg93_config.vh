@@ -4,4 +4,11 @@
 // also come from the project or the command line (+define), as before. The list: vg93_top.v header.
 `ifndef VG93_CONFIG_VH
 `define VG93_CONFIG_VH
+`define VG93_EMBEDDED                 // DRQ / INTRQ push-pull inside the device
+//`define VG93_MFM_ONLY                 // cuts: MFM only, no TEST_n, no RG, no pin 33
+//`define VG93_NO_TEST
+//`define VG93_NO_RG
+//`define VG93_NO_PIN33
+//`define VG93_FAST_SYSCLK              // SYSCLK 50 MHz: no /RAWREAD catcher, REG_DAL_IN from the pins
+//`define VG93_TURBO_STEP
 `endif

@@ -3,8 +3,6 @@ JedecChain;
 	FileRevision(JESD32A);
 	DefaultMfr(6E);
 
-	P ActionCode(Cfg)
-		Device PartName(EP1C3T100) Path("D:/GitHub/fdc_emul/release/") File("fdc_emul_test_v2.sof") MfrSpec(OpMask(1));
 
 ChainEnd;
 
